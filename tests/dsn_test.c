@@ -123,7 +123,15 @@ static void test_fault_injections(void) {
     assert(dsn_rs255_223_decode_interleaved(NULL, 0U, true) == -1);
     /* 5. Null RS codeword */
     assert(dsn_rs255_223_decode(NULL, true) == -1);
-    printf("[PASS] 5/5 Delta #27 fault injections\n");
+    /* 6. Pure zero-IF DC bias + Gaussian noise (zero RF tone) must not trigger false carrier */
+    rng = 0xCAFEBABEU;
+    for (size_t k = 0U; k < 16384U; k++) {
+        g_iq[2U * k]      = (int16_t)(150.0f + 40.0f * t_randn(&rng));
+        g_iq[2U * k + 1U] = (int16_t)(-120.0f + 40.0f * t_randn(&rng));
+    }
+    assert(!dsn_carrier_scan_16m(g_iq, 16384U, 12.0f, &g_ws, &hit));
+    assert(hit.snr_db < 12.0f);
+    printf("[PASS] 6/6 Delta #27 fault injections\n");
 }
 
 int main(void) {
